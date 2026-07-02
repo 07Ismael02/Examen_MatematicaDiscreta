@@ -1,0 +1,2616 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Examen Final: Máquina Expendedora - Autómatas Finitos</title>
+    <style>
+      /* ============================================
+           RESET Y CONFIGURACIÓN GLOBAL
+           ============================================ */
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        background-color: #0f111a;
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 30px 15px;
+        gap: 30px;
+      }
+
+      /* ============================================
+           MÁQUINA EXPENDEDORA
+           ============================================ */
+      .maquina-vending {
+        display: flex;
+        background: #1a1d29;
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        border: 5px solid #2d334a;
+        max-width: 1200px;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .vitrina {
+        flex: 2;
+        padding: 25px;
+        background: #131622;
+      }
+
+      .vitrina-header {
+        font-size: 22px;
+        font-weight: bold;
+        color: #ffffff;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #2d334a;
+        padding-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .carrito-status {
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid #38bdf8;
+        padding: 10px 15px;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #38bdf8;
+        margin-bottom: 15px;
+        font-weight: bold;
+        display: none;
+        animation: drop 0.3s ease-out;
+      }
+
+      .grid-productos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 15px;
+      }
+
+      .tarjeta-producto {
+        background: #1a1d29;
+        border: 2px solid #2d334a;
+        border-radius: 16px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+
+      .tarjeta-producto:hover {
+        border-color: #38bdf8;
+        transform: translateY(-4px);
+        background: #222738;
+      }
+
+      .tarjeta-producto.seleccionado {
+        border-color: #f59e0b !important;
+        background: #232a3d;
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+      }
+
+      .tarjeta-producto.bloqueado {
+        opacity: 0.5;
+        border-color: #334155;
+        cursor: not-allowed;
+        background: #151824;
+      }
+
+      .tarjeta-producto.sin-stock {
+        opacity: 0.3;
+        cursor: not-allowed;
+        border-color: #ef4444 !important;
+      }
+
+      .tarjeta-producto.disponible {
+        border-color: #10b981 !important;
+        background: #1a2d24;
+      }
+
+      .badge-estado {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-weight: bold;
+      }
+
+      .badge-bloqueado {
+        background: #475569;
+        color: #cbd5e1;
+      }
+
+      .badge-disponible {
+        background: #10b981;
+        color: white;
+        animation: pulse 1.5s infinite;
+      }
+
+      .producto-icono {
+        font-size: 42px;
+        margin-bottom: 10px;
+      }
+
+      .producto-nombre {
+        font-weight: bold;
+        font-size: 15px;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      .producto-precio {
+        color: #38bdf8;
+        font-weight: bold;
+        font-size: 16px;
+        margin-bottom: 6px;
+      }
+
+      .producto-faltante {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-bottom: 8px;
+        min-height: 18px;
+      }
+
+      .producto-stock {
+        font-size: 11px;
+        background: #2d334a;
+        padding: 3px 8px;
+        border-radius: 12px;
+        display: inline-block;
+        color: #cbd5e1;
+      }
+
+      /* ============================================
+           PANEL DE OPERACIONES
+           ============================================ */
+      .panel-operaciones {
+        flex: 1;
+        background: #222738;
+        border-left: 5px solid #2d334a;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 280px;
+      }
+
+      .pantalla-led {
+        background: #090d16;
+        border: 2px solid #2d334a;
+        padding: 18px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.15);
+      }
+
+      .led-estado-actual {
+        font-family: monospace;
+        font-size: 12px;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+      }
+
+      .led-monto-acumulado {
+        font-family: monospace;
+        font-size: 36px;
+        color: #38bdf8;
+        font-weight: bold;
+        text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+      }
+
+      .led-estado-codigo {
+        font-family: monospace;
+        font-size: 11px;
+        color: #10b981;
+        margin-top: 5px;
+        background: #131622;
+        padding: 2px 6px;
+        border-radius: 4px;
+        display: inline-block;
+      }
+
+      .seccion-titulo {
+        font-size: 12px;
+        font-weight: bold;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .grid-monedas {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .btn-moneda {
+        background: #2d334a;
+        border: 1px solid #475569;
+        color: #ffffff;
+        padding: 12px 5px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.1s;
+        font-size: 13px;
+      }
+
+      .btn-moneda:hover {
+        background: #475569;
+        border-color: #38bdf8;
+        transform: scale(1.03);
+      }
+
+      .btn-moneda:active {
+        transform: scale(0.95);
+      }
+
+      .btn-vuelto {
+        width: 100%;
+        padding: 14px;
+        font-weight: bold;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 13px;
+        background: #10b981;
+        color: white;
+        transition: background 0.2s;
+      }
+
+      .btn-vuelto:hover {
+        background: #059669;
+      }
+
+      .btn-vuelto:active {
+        transform: scale(0.97);
+      }
+
+      .entrega-box {
+        background: #090d16;
+        border: 2px dashed #475569;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        min-height: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.3s ease;
+      }
+
+      .entrega-box.activo {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.04);
+      }
+
+      .item-entregado {
+        color: #38bdf8;
+        font-weight: bold;
+        font-size: 14px;
+        animation: drop 0.3s ease-out;
+      }
+
+      .cambio-entregado {
+        color: #10b981;
+        font-size: 12px;
+        font-family: monospace;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .consola-registro {
+        background: #090d16;
+        border-radius: 8px;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 11px;
+        color: #94a3b8;
+        height: 100px;
+        overflow-y: auto;
+        border: 1px solid #2d334a;
+      }
+
+      .log-linea {
+        margin-bottom: 4px;
+        border-bottom: 1px solid rgba(45, 51, 74, 0.3);
+        padding-bottom: 4px;
+      }
+
+      /* ============================================
+           SUSTENTACIÓN TEÓRICA
+           ============================================ */
+      .sustentacion-teorica {
+        max-width: 1200px;
+        width: 100%;
+        background: #1a1d29;
+        border-radius: 24px;
+        border: 2px solid #2d334a;
+        padding: 35px;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+      }
+
+      .titulo-seccion-formal {
+        color: #f59e0b;
+        border-bottom: 2px solid #2d334a;
+        padding-bottom: 12px;
+        margin: 0;
+        font-size: 24px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .subtitulo-formal {
+        color: #38bdf8;
+        font-size: 18px;
+        margin: 10px 0 5px 0;
+        font-weight: bold;
+        border-left: 4px solid #38bdf8;
+        padding-left: 12px;
+      }
+
+      .cuadro-codigo {
+        background: #131622;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #2d334a;
+        overflow-x: auto;
+        font-family: monospace;
+        font-size: 13px;
+        line-height: 1.8;
+        color: #cbd5e1;
+        white-space: pre-wrap;
+      }
+
+      /* ============================================
+           GRAFOS INDIVIDUALES - VERSIÓN GRANDE
+           ============================================ */
+      .grafos-productos-container {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        margin-top: 15px;
+      }
+
+      #contenedor-grafos-productos {
+        display: none;
+      }
+
+      .card-grafo-producto {
+        background: #131622;
+        border: 2px solid #2d334a;
+        border-radius: 16px;
+        padding: 25px;
+        transition: all 0.3s ease;
+      }
+
+      .card-grafo-producto.seleccionado {
+        border-color: #f59e0b;
+        box-shadow: 0 0 30px rgba(245, 158, 11, 0.15);
+      }
+
+      .card-grafo-producto .producto-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #2d334a;
+        padding-bottom: 12px;
+        margin-bottom: 20px;
+      }
+
+      .card-grafo-producto .producto-header .nombre {
+        font-size: 20px;
+        font-weight: bold;
+        color: #ffffff;
+      }
+
+      .card-grafo-producto .producto-header .precio {
+        font-size: 20px;
+        font-weight: bold;
+        color: #38bdf8;
+      }
+
+      .card-grafo-producto .info-superior {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .card-grafo-producto .estado-actual-indicador {
+        display: inline-block;
+        padding: 6px 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        font-weight: bold;
+        font-family: monospace;
+        background: rgba(56, 189, 248, 0.15);
+        color: #38bdf8;
+        border: 1px solid #38bdf8;
+      }
+
+      .card-grafo-producto .estado-actual-indicador.completado {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        border-color: #10b981;
+      }
+
+      .card-grafo-producto .estado-actual-indicador.bloqueado {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border-color: #ef4444;
+      }
+
+      .card-grafo-producto .info-superior .detalles {
+        font-size: 13px;
+        color: #94a3b8;
+        font-family: monospace;
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .card-grafo-producto .info-superior .detalles span {
+        background: #090d16;
+        padding: 4px 12px;
+        border-radius: 8px;
+        border: 1px solid #2d334a;
+      }
+
+      .card-grafo-producto svg {
+        width: 100%;
+        height: auto;
+        min-height: 280px;
+        background: #090d16;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid #2d334a;
+      }
+
+      /* Estados del grafo - TAMAÑO GRANDE */
+      .state-individual {
+        fill: #1a1d29;
+        stroke: #64748b;
+        stroke-width: 3;
+        transition: all 0.3s ease;
+      }
+
+      .state-individual.activo {
+        stroke: #38bdf8;
+        fill: #1e2638;
+        filter: drop-shadow(0px 0px 15px rgba(56, 189, 248, 0.6));
+        stroke-width: 4;
+      }
+
+      .state-individual.aceptacion {
+        stroke: #10b981;
+        fill: #142e24;
+        filter: drop-shadow(0px 0px 20px rgba(16, 185, 129, 0.8));
+        stroke-width: 3;
+      }
+
+      .state-individual.umbral {
+        stroke: #f59e0b;
+        fill: #2a2418;
+        filter: drop-shadow(0px 0px 20px rgba(245, 158, 11, 0.5));
+        stroke-width: 3;
+      }
+
+      .state-individual.inactivo {
+        opacity: 0.3;
+      }
+
+      .state-individual.destacado {
+        stroke: #f59e0b;
+        stroke-width: 3;
+      }
+
+      .edge-individual {
+        fill: none;
+        stroke: #475569;
+        stroke-width: 2.5;
+        transition: all 0.3s ease;
+      }
+
+      .edge-individual.activo {
+        stroke: #38bdf8;
+        stroke-width: 3.5;
+        filter: drop-shadow(0px 0px 8px rgba(56, 189, 248, 0.4));
+      }
+
+      .edge-individual.exitoso {
+        stroke: #10b981;
+        stroke-width: 3.5;
+        filter: drop-shadow(0px 0px 8px rgba(16, 185, 129, 0.4));
+      }
+
+      .edge-individual.inactivo {
+        opacity: 0.2;
+      }
+
+      .label-individual {
+        font-size: 11px;
+        fill: #94a3b8;
+        font-family: monospace;
+        font-weight: bold;
+      }
+
+      .label-individual.activo {
+        fill: #38bdf8;
+        font-weight: bold;
+      }
+
+      .label-individual.exitoso {
+        fill: #10b981;
+        font-weight: bold;
+      }
+
+      .state-text-main {
+        font-size: 14px;
+        font-weight: bold;
+        fill: #ffffff;
+        font-family: monospace;
+      }
+
+      .state-text-sub {
+        font-size: 10px;
+        fill: #94a3b8;
+        font-family: sans-serif;
+      }
+
+      .state-text-sub.destacado {
+        fill: #f59e0b;
+      }
+
+      /* Progreso */
+      .progreso-compra {
+        margin-top: 15px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        background: #090d16;
+        padding: 12px 18px;
+        border-radius: 12px;
+        border: 1px solid #2d334a;
+      }
+
+      .progreso-compra .barra-progreso {
+        flex: 1;
+        height: 8px;
+        background: #2d334a;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .progreso-compra .barra-progreso .relleno {
+        height: 100%;
+        background: linear-gradient(90deg, #38bdf8, #10b981);
+        border-radius: 4px;
+        transition: width 0.8s ease;
+        width: 0%;
+      }
+
+      .progreso-compra .texto-progreso {
+        font-size: 14px;
+        font-family: monospace;
+        color: #94a3b8;
+        min-width: 70px;
+        text-align: right;
+        font-weight: bold;
+      }
+
+      /* ============================================
+           TABLAS Y DIJKSTRA
+           ============================================ */
+      .tabla-formal {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        background: #131622;
+        font-size: 13px;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .tabla-formal th {
+        background: #2d334a;
+        color: #38bdf8;
+        text-align: left;
+        padding: 12px;
+        font-weight: bold;
+        border: 1px solid #475569;
+      }
+
+      .tabla-formal td {
+        padding: 12px;
+        border: 1px solid #2d334a;
+        color: #cbd5e1;
+      }
+
+      .tabla-formal tr:nth-child(even) {
+        background: #181b28;
+      }
+
+      .tabla-formal tr.resaltada {
+        background: rgba(245, 158, 11, 0.2) !important;
+      }
+
+      .tabla-transicion-scroll {
+        overflow-x: auto;
+        margin-top: 10px;
+      }
+
+      .grid-dijkstra {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 15px;
+        margin-top: 10px;
+      }
+
+      .mefs-precio-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        margin-top: 12px;
+      }
+
+      .card-mef-precio {
+        background: #131622;
+        border: 2px solid #2d334a;
+        border-radius: 16px;
+        padding: 20px;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .card-mef-precio.desbloqueado {
+        border-color: #10b981;
+        box-shadow: 0 0 22px rgba(16, 185, 129, 0.14);
+      }
+
+      .mef-precio-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: flex-start;
+        border-bottom: 1px solid #2d334a;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+      }
+
+      .mef-precio-titulo {
+        color: #ffffff;
+        font-weight: bold;
+        font-size: 18px;
+      }
+
+      .mef-precio-productos {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-top: 6px;
+        line-height: 1.5;
+      }
+
+      .mef-precio-badge {
+        font-family: monospace;
+        font-size: 12px;
+        font-weight: bold;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid #475569;
+        color: #94a3b8;
+        white-space: nowrap;
+      }
+
+      .mef-precio-badge.desbloqueado {
+        border-color: #10b981;
+        background: rgba(16, 185, 129, 0.12);
+        color: #10b981;
+      }
+
+      .mef-precio-scroll {
+        overflow: auto;
+        border: 1px solid #2d334a;
+        border-radius: 14px;
+        background: #090d16;
+        max-height: 760px;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .mef-precio-scroll svg {
+        display: block;
+        width: 1580px;
+        max-width: none;
+        height: auto;
+        transform-origin: top left;
+      }
+
+      .state-precio {
+        fill: #1a1d29;
+        stroke: #475569;
+        stroke-width: 2.5;
+      }
+
+      .state-precio.recorrido {
+        stroke: #38bdf8;
+        fill: #142033;
+      }
+
+      .state-precio.actual {
+        stroke: #f59e0b;
+        fill: #2a2418;
+        stroke-width: 4;
+        filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.6));
+      }
+
+      .state-precio.meta {
+        stroke: #10b981;
+        fill: #142e24;
+        stroke-width: 3;
+      }
+
+      .state-precio.meta-pendiente {
+        stroke: #475569;
+        fill: #111827;
+        opacity: 0.42;
+        filter: none;
+      }
+
+      .state-precio.meta-liberado {
+        stroke: #22c55e;
+        fill: #064e3b;
+        stroke-width: 5;
+        opacity: 1;
+        filter: drop-shadow(0 0 22px rgba(34, 197, 94, 0.95));
+      }
+
+      .state-precio.bloqueado {
+        opacity: 0.35;
+      }
+
+      .edge-precio {
+        fill: none;
+        stroke: #334155;
+        stroke-width: 2.2;
+        opacity: 0.58;
+      }
+
+      .edge-precio.recorrido {
+        stroke-width: 4;
+        opacity: 1;
+        filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.48));
+      }
+
+      .edge-precio.desbloqueado {
+        stroke: #10b981;
+        stroke-width: 4.5;
+        opacity: 1;
+        filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.75));
+      }
+
+      .mef-precio-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        align-items: start;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .mef-precio-grid > div {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .tabla-precio-wrapper {
+        max-height: 430px;
+        overflow: auto;
+        border-radius: 10px;
+        border: 1px solid #2d334a;
+      }
+
+      .tabla-precio-wrapper .tabla-formal {
+        margin-top: 0;
+        min-width: 580px;
+      }
+
+      .tabla-precio-wrapper tr.estado-actual {
+        background: rgba(245, 158, 11, 0.22) !important;
+      }
+
+      .transiciones-actuales {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .chip-transicion {
+        border: 1px solid #2d334a;
+        background: #090d16;
+        color: #cbd5e1;
+        border-radius: 999px;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-family: monospace;
+      }
+
+      .chip-transicion.desbloquea {
+        border-color: #10b981;
+        color: #10b981;
+        background: rgba(16, 185, 129, 0.1);
+      }
+
+      .mef-toolbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+
+      .leyenda-aristas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .leyenda-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-family: monospace;
+        color: #cbd5e1;
+        background: #090d16;
+        border: 1px solid #2d334a;
+        border-radius: 999px;
+        padding: 5px 8px;
+      }
+
+      .leyenda-color {
+        width: 18px;
+        height: 4px;
+        border-radius: 999px;
+        display: inline-block;
+      }
+
+      .zoom-controles {
+        display: flex;
+        gap: 6px;
+      }
+
+      .zoom-controles button {
+        background: #2d334a;
+        border: 1px solid #475569;
+        color: #e2e8f0;
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .zoom-controles button:hover {
+        border-color: #38bdf8;
+        color: #38bdf8;
+      }
+
+      .card-dijkstra {
+        background: #131622;
+        border: 1px solid #2d334a;
+        border-radius: 12px;
+        padding: 15px;
+        transition: all 0.2s ease;
+      }
+
+      .card-dijkstra:hover {
+        border-color: #38bdf8;
+        transform: translateY(-2px);
+      }
+
+      .dijkstra-header {
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+        font-size: 14px;
+        border-bottom: 1px dashed #2d334a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+        color: #e2e8f0;
+      }
+
+      .dijkstra-ruta {
+        font-family: monospace;
+        font-size: 12px;
+        background: #090d16;
+        padding: 6px;
+        border-radius: 6px;
+        color: #10b981;
+        text-align: center;
+        word-break: break-all;
+      }
+
+      .analisis-producto-caja {
+        background: #131622;
+        border: 2px dashed #f59e0b;
+        border-radius: 16px;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        margin-top: 10px;
+        transition: all 0.3s ease;
+      }
+
+      .analisis-producto-caja:has(table) {
+        border-color: #38bdf8;
+        border-style: solid;
+      }
+
+      .subtitulo-formal:has(+ #caja-analisis-dinamico),
+      #caja-analisis-dinamico {
+        display: none;
+      }
+
+      /* ============================================
+           RESPONSIVE
+           ============================================ */
+      @media (max-width: 1024px) {
+        .maquina-vending {
+          flex-direction: column;
+          border-radius: 16px;
+        }
+        .panel-operaciones {
+          border-left: none;
+          border-top: 5px solid #2d334a;
+          min-width: unset;
+        }
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 15px 10px;
+          gap: 20px;
+        }
+        .vitrina {
+          padding: 15px;
+        }
+        .vitrina-header {
+          font-size: 18px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+        .grid-productos {
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+          gap: 10px;
+        }
+        .grid-monedas {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+        }
+        .btn-moneda {
+          padding: 10px 5px;
+          font-size: 12px;
+        }
+        .panel-operaciones {
+          padding: 15px;
+          gap: 15px;
+        }
+        .sustentacion-teorica {
+          padding: 20px;
+        }
+        .titulo-seccion-formal {
+          font-size: 20px;
+        }
+        .subtitulo-formal {
+          font-size: 16px;
+        }
+        .led-monto-acumulado {
+          font-size: 28px;
+        }
+        .card-grafo-producto .info-superior .detalles {
+          font-size: 11px;
+          gap: 10px;
+        }
+        .state-text-main {
+          font-size: 11px;
+        }
+        .state-text-sub {
+          font-size: 8px;
+        }
+        .label-individual {
+          font-size: 9px;
+        }
+        .mef-precio-grid {
+          grid-template-columns: 1fr;
+        }
+        .mef-precio-header {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .grid-productos {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 8px;
+        }
+        .grid-monedas {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .vitrina-header {
+          font-size: 16px;
+        }
+        .producto-nombre {
+          font-size: 13px;
+        }
+        .producto-precio {
+          font-size: 14px;
+        }
+        .producto-icono {
+          font-size: 32px;
+        }
+        .tarjeta-producto {
+          padding: 10px;
+        }
+        .btn-moneda {
+          padding: 8px 4px;
+          font-size: 11px;
+        }
+        .btn-vuelto {
+          padding: 12px;
+          font-size: 12px;
+        }
+        .led-monto-acumulado {
+          font-size: 24px;
+        }
+        .sustentacion-teorica {
+          padding: 15px;
+          gap: 15px;
+        }
+        .titulo-seccion-formal {
+          font-size: 17px;
+        }
+        .subtitulo-formal {
+          font-size: 14px;
+          padding-left: 8px;
+        }
+        .card-grafo-producto {
+          padding: 15px;
+        }
+        .card-grafo-producto .producto-header .nombre {
+          font-size: 16px;
+        }
+        .card-grafo-producto .producto-header .precio {
+          font-size: 16px;
+        }
+        .card-grafo-producto svg {
+          min-height: 200px;
+          padding: 10px;
+        }
+      }
+
+      /* ============================================
+           ANIMACIONES
+           ============================================ */
+      @keyframes drop {
+        0% {
+          transform: translateY(-30px);
+          opacity: 0;
+        }
+        100% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 0.8;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.05);
+        }
+        100% {
+          opacity: 0.8;
+          transform: scale(1);
+        }
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0f111a;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #2d334a;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============================================ -->
+    <!-- MÁQUINA EXPENDEDORA                          -->
+    <!-- ============================================ -->
+    <div class="maquina-vending">
+      <div class="vitrina">
+        <div class="vitrina-header">
+          <span>MAQUINA EXPENDEDORA</span>
+          <span style="font-size: 12px; color: #94a3b8"
+            >MONEDA NACIONAL: PERÚ (SOLES)</span
+          >
+        </div>
+        <div class="carrito-status" id="carrito-notificacion"></div>
+        <div class="grid-productos" id="contenedor-productos"></div>
+      </div>
+
+      <div class="panel-operaciones">
+        <div class="pantalla-led">
+          <div class="led-estado-actual" id="led-mensaje">INGRESE MONEDAS</div>
+          <div class="led-monto-acumulado" id="led-saldo">S/. 0.00</div>
+          <div class="led-estado-codigo" id="led-estado-mef">
+            Estado Actual: S0 (S/.0.00)
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>1. Entrada de Efectivo</span><span>Monedas</span>
+          </div>
+          <div class="grid-monedas">
+            <button class="btn-moneda" onclick="depositarMoneda(0.1)">
+              S/. 0.10
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(0.2)">
+              S/. 0.20
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(0.5)">
+              S/. 0.50
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(1.0)">
+              S/. 1.00
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(2.0)">
+              S/. 2.00
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(5.0)">
+              S/. 5.00
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>2. Liquidación Financiera</span><span>Cierre de Ciclo</span>
+          </div>
+          <button class="btn-vuelto" onclick="ejecutarDarVuelto()">
+            Solicitar Cambio / Finalizar
+          </button>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>3. Salida Física</span><span>Bandeja de Recogida</span>
+          </div>
+          <div class="entrega-box" id="bandeja-salida">
+            <span style="color: #475569; font-size: 12px" id="bandeja-vacia"
+              >Bandeja Vacía</span
+            >
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>Historial de Eventos del Autómata</span>
+          </div>
+          <div class="consola-registro" id="consola-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- SUSTENTACIÓN TEÓRICA                        -->
+    <!-- ============================================ -->
+    <div class="sustentacion-teorica">
+      <h2 class="titulo-seccion-formal">
+        Documentación de Ingeniería y Análisis de Autómatas
+      </h2>
+      <p>
+        Especificación matemática detallada y validación formal del
+        comportamiento de control de la máquina expendedora mediante una
+        <b>Máquina de Mealy con Estados Basados en Montos Acumulados</b>.
+      </p>
+
+      <div class="subtitulo-formal">
+        1. Definición Formal Algebraica del Sistema
+      </div>
+      <div class="cuadro-codigo">
+        El sistema está gobernado por la sextupla matemática: M = (Q, Σ, Γ, δ,
+        ω, q₀)<br /><br />
+        • <b>Q (Conjunto de Estados - Montos Acumulados):</b> { S0, S1, S2, S3,
+        S4, S5, S6, S7, S8, S9, S10, S11 }<br />
+        &nbsp;&nbsp; - <b>S0 (Reposo):</b> S/.0.00 (Estado Inicial →)<br />
+        &nbsp;&nbsp; - <b>S1 - S10:</b> S/.0.10 a S/.1.00 (Crédito Parcial)<br />
+        &nbsp;&nbsp; - <b>S11 (Umbral de Compra):</b> S/.1.00 o más<br />
+        &nbsp;&nbsp; - <b>☉ Aceptación:</b> Estado de entrega de vuelto físico
+        (Doble círculo)<br /><br />
+        • <b>Σ (Alfabeto de Entrada):</b> { 10c, 20c, 50c, S/1, S/2, S/5,
+        seleccionarProducto, btn_vuelto }<br />
+        • <b>Γ (Alfabeto de Salida):</b> { s_led, s_despacho, s_vuelto, s_error
+        }<br />
+        • <b>q₀ (Estado Inicial):</b> S0 (S/.0.00) →<br />
+        • <b>F (Estado de Aceptación):</b> ☉ (Doble círculo)
+      </div>
+
+      <div class="subtitulo-formal">
+        2. Grafo de Transición de Estados (Análisis por Producto)
+      </div>
+      <div class="grafos-productos-container" id="contenedor-grafos-productos">
+        <div
+          style="
+            text-align: center;
+            color: #94a3b8;
+            padding: 50px;
+            background: #131622;
+            border-radius: 16px;
+            border: 2px dashed #2d334a;
+            font-size: 18px;
+          "
+        >
+          🎯 Selecciona un producto en la vitrina para ver su grafo individual
+        </div>
+      </div>
+
+      <div class="subtitulo-formal">
+        3. Matriz de Transición de Estados (Tabla Formal)
+      </div>
+      <div class="tabla-transicion-scroll">
+        <table class="tabla-formal" id="tabla-transiciones">
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>10c</th>
+              <th>20c</th>
+              <th>50c</th>
+              <th>S/1</th>
+              <th>S/2</th>
+              <th>S/5</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpo-tabla-transiciones"></tbody>
+        </table>
+      </div>
+
+      <div class="subtitulo-formal">
+        4. MEF y Tabla por Precio de Producto
+      </div>
+      <div class="mefs-precio-container" id="contenedor-mefs-precio"></div>
+
+      <div class="subtitulo-formal">
+        5. Módulo de Aceptación y Selección Individual por Producto
+      </div>
+      <div class="analisis-producto-caja" id="caja-analisis-dinamico">
+        <div style="text-align: center; color: #94a3b8; padding: 20px">
+          [Ningún producto seleccionado. Haz clic en uno arriba en la vitrina]
+        </div>
+      </div>
+
+      <div class="subtitulo-formal">
+        6. Rutas Mínimas de Transición (Mapeo Dijkstra)
+      </div>
+      <div class="grid-dijkstra" id="contenedor-dijkstra"></div>
+    </div>
+
+    <script>
+      // ============================================
+      // 1. CONFIGURACIÓN INICIAL Y DATOS
+      // ============================================
+
+      const productos = [
+        { id: "A1", nombre: "Coca Cola", precio: 4.5, stock: 5, icono: "🥤" },
+        {
+          id: "A2",
+          nombre: "Agua Mineral",
+          precio: 2.2,
+          stock: 4,
+          icono: "💧",
+        },
+        { id: "A3", nombre: "Pepsi Zero", precio: 4.0, stock: 6, icono: "🧃" },
+        { id: "B1", nombre: "Papas Lays", precio: 3.8, stock: 5, icono: "🥔" },
+        {
+          id: "B2",
+          nombre: "Oreo Familiar",
+          precio: 1.5,
+          stock: 8,
+          icono: "🍪",
+        },
+        {
+          id: "C1",
+          nombre: "Chocolate XL",
+          precio: 2.5,
+          stock: 7,
+          icono: "🍫",
+        },
+        {
+          id: "C2",
+          nombre: "Cuates Picantes",
+          precio: 1.2,
+          stock: 3,
+          icono: "🌶️",
+        },
+        { id: "D1", nombre: "Gatorade", precio: 5.0, stock: 4, icono: "⚡" },
+      ];
+
+      let saldoAcumulado = 0.0;
+      let idProductoSeleccionado = null;
+      let productosComprados = [];
+      let flujoMonedasIngresadas = [];
+      const PRECIO_MINIMO = 1.0;
+
+      // ============================================
+      // 2. FUNCIONES DE ESTADO
+      // ============================================
+
+      function obtenerEstadoMEF(monto) {
+        if (monto >= 1.0) return "S11";
+        if (monto === 0) return "S0";
+        const index = Math.round(monto / 0.1);
+        return `S${index}`;
+      }
+
+      function obtenerSiguienteEstado(monto, moneda) {
+        if (monto >= 1.0) {
+          let nuevoMonto = parseFloat((monto + moneda).toFixed(2));
+          if (nuevoMonto > 10.0) nuevoMonto = 10.0;
+          return nuevoMonto;
+        }
+
+        const transiciones = {
+          0: { 0.1: 0.1, 0.2: 0.2, 0.5: 0.5, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.1: { 0.1: 0.2, 0.2: 0.3, 0.5: 0.6, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.2: { 0.1: 0.3, 0.2: 0.4, 0.5: 0.7, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.3: { 0.1: 0.4, 0.2: 0.5, 0.5: 0.8, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.4: { 0.1: 0.5, 0.2: 0.6, 0.5: 0.9, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.5: { 0.1: 0.6, 0.2: 0.7, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.6: { 0.1: 0.7, 0.2: 0.8, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.7: { 0.1: 0.8, 0.2: 0.9, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.8: { 0.1: 0.9, 0.2: 1.0, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          0.9: { 0.1: 1.0, 0.2: 1.0, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+          1.0: { 0.1: 1.0, 0.2: 1.0, 0.5: 1.0, 1.0: 1.0, 2.0: 1.0, 5.0: 1.0 },
+        };
+
+        const redondeado = Math.round(monto * 100) / 100;
+        if (
+          transiciones[redondeado] &&
+          transiciones[redondeado][moneda] !== undefined
+        ) {
+          let montoCalculado = parseFloat((monto + moneda).toFixed(2));
+          if (montoCalculado > 1.0) return montoCalculado;
+          return transiciones[redondeado][moneda];
+        }
+
+        let nuevoMonto = parseFloat((monto + moneda).toFixed(2));
+        if (nuevoMonto > 10.0) nuevoMonto = 10.0;
+        return nuevoMonto;
+      }
+
+      function registrarLog(mensaje) {
+        const log = document.getElementById("consola-log");
+        const hora = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        log.innerHTML += `<div class="log-linea">[${hora}] ${mensaje}</div>`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      // ============================================
+      // 3. FUNCIONES DE RENDERIZADO
+      // ============================================
+
+      function renderizarVitrina() {
+        const contenedor = document.getElementById("contenedor-productos");
+        contenedor.innerHTML = "";
+
+        productos.forEach((p) => {
+          let claseEstado =
+            p.id === idProductoSeleccionado ? "seleccionado" : "";
+          let badge = "";
+          let textoFaltante = "";
+          let esComprable = true;
+
+          if (p.stock === 0) {
+            claseEstado += " sin-stock";
+            badge = `<span class="badge-estado" style="background:#ef4444; color:white;">AGOTADO</span>`;
+            esComprable = false;
+          } else if (
+            saldoAcumulado >= p.precio &&
+            saldoAcumulado >= PRECIO_MINIMO
+          ) {
+            claseEstado += " disponible";
+            badge = `<span class="badge-estado badge-disponible">Habilitado</span>`;
+          } else {
+            claseEstado += " bloqueado";
+            badge = `<span class="badge-estado badge-bloqueado">Bloqueado</span>`;
+            const faltante = p.precio - saldoAcumulado;
+            textoFaltante = `Faltan S/. ${faltante.toFixed(2)}`;
+            esComprable = false;
+          }
+
+          let accionClick = `seleccionarEInspeccionar('${p.id}')`;
+          if (saldoAcumulado > 0 && !esComprable && saldoAcumulado < p.precio) {
+            accionClick = `registrarInspeccionBloqueada('${p.id}')`;
+          }
+
+          contenedor.innerHTML += `
+                    <div class="tarjeta-producto ${claseEstado}" onclick="${accionClick}">
+                        ${badge}
+                        <div class="producto-icono">${p.icono}</div>
+                        <div class="producto-nombre">${p.nombre}</div>
+                        <div class="producto-precio">S/. ${p.precio.toFixed(2)}</div>
+                        <div class="producto-faltante">${textoFaltante}</div>
+                        <div class="producto-stock">ID: ${p.id} | Stock: ${p.stock}</div>
+                    </div>
+                `;
+        });
+
+        generarTablaTransiciones();
+        generarMEFsPorPrecio();
+      }
+
+      // ============================================
+      // 4. GENERACIÓN DE GRAFOS INDIVIDUALES - VERSIÓN GRANDE
+      // ============================================
+
+      function generarGrafosIndividuales() {
+        const contenedor = document.getElementById(
+          "contenedor-grafos-productos",
+        );
+        contenedor.innerHTML = "";
+
+        if (!idProductoSeleccionado) {
+          contenedor.innerHTML = `
+                    <div style="text-align: center; color: #94a3b8; padding: 50px; background: #131622; border-radius: 16px; border: 2px dashed #2d334a; font-size: 18px;">
+                        🎯 Selecciona un producto en la vitrina para ver su grafo individual
+                    </div>
+                `;
+          return;
+        }
+
+        const producto = productos.find((p) => p.id === idProductoSeleccionado);
+        if (!producto) return;
+
+        const grafoHTML = generarGrafoIndividualGrande(producto);
+        contenedor.innerHTML = grafoHTML;
+      }
+
+      function generarGrafoIndividualGrande(producto) {
+        const precio = producto.precio;
+        const saldo = saldoAcumulado;
+        const estadoActual = obtenerEstadoMEF(saldo);
+        const puedeComprar =
+          saldo >= precio && saldo >= PRECIO_MINIMO && producto.stock > 0;
+
+        // Calcular la ruta óptima
+        const ruta = calcularRutaOptima(precio);
+        const estadosRuta = ruta.estados;
+
+        // Crear un conjunto de estados que están en la ruta
+        const estadosEnRuta = new Set(estadosRuta.map((e) => e.id));
+
+        // Todos los estados S0-S11
+        const todosLosEstados = [
+          "S0",
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+        ];
+
+        let svgContent = `
+                <div class="card-grafo-producto ${idProductoSeleccionado === producto.id ? "seleccionado" : ""}">
+                    <div class="producto-header">
+                        <span class="nombre">${producto.icono} ${producto.nombre}</span>
+                        <span class="precio">S/. ${producto.precio.toFixed(2)}</span>
+                    </div>
+                    
+                    <div class="info-superior">
+                        <span class="estado-actual-indicador ${puedeComprar ? "completado" : saldo > 0 ? "" : "bloqueado"}">
+                            ${puedeComprar ? "✅ LISTO PARA COMPRAR" : saldo > 0 ? `⏳ ${estadoActual}` : "🔒 BLOQUEADO"}
+                        </span>
+                        <div class="detalles">
+                            <span>💰 Saldo: S/. ${saldo.toFixed(2)}</span>
+                            <span>🎯 Precio: S/. ${precio.toFixed(2)}</span>
+                            <span>📦 Stock: ${producto.stock}</span>
+                            <span>${puedeComprar ? "✅ Compra habilitada" : "🔒 Compra bloqueada"}</span>
+                        </div>
+                    </div>
+
+                    <svg viewBox="0 0 1100 400">
+                        <defs>
+                            <marker id="arrow-${producto.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                            </marker>
+                            <marker id="arrow-active-${producto.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                            </marker>
+                            <marker id="arrow-success-${producto.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+                            </marker>
+                            <marker id="arrow-umbral-${producto.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                            </marker>
+                        </defs>
+
+                        <!-- Título -->
+                        <text x="550" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#f59e0b" font-family="monospace">
+                            GRAFO INDIVIDUAL - ${producto.nombre} (S/. ${precio.toFixed(2)})
+                        </text>
+                        <text x="550" y="50" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="monospace">
+                            Estados S0 → S11 | Transiciones con monedas
+                        </text>
+
+                        <!-- ========================================== -->
+                        <!-- DIBUJAR ESTADOS EN DISPOSICIÓN HORIZONTAL -->
+                        <!-- ========================================== -->
+            `;
+
+        // Posiciones horizontales para los estados
+        const posX = {
+          S0: 60,
+          S1: 150,
+          S2: 240,
+          S3: 330,
+          S4: 420,
+          S5: 510,
+          S6: 600,
+          S7: 690,
+          S8: 780,
+          S9: 870,
+          S10: 960,
+          S11: 1050,
+        };
+
+        const yPos = 180;
+        const radio = 30;
+
+        // Dibujar flecha de inicio
+        svgContent += `
+                <path d="M 15 ${yPos} L 30 ${yPos}" fill="none" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-umbral-${producto.id})" />
+                <text x="20" y="${yPos - 10}" font-size="10" fill="#f59e0b" font-family="monospace">Inicio</text>
+            `;
+
+        // Dibujar todos los estados
+        todosLosEstados.forEach((estadoId) => {
+          const estaEnRuta = estadosEnRuta.has(estadoId);
+          const esEstadoActual = estadoId === estadoActual;
+          const esUmbral = estadoId === "S11";
+          const esAceptacion = estadoId === "☉";
+          const x = posX[estadoId] || 0;
+
+          let circleClass = "state-individual";
+          if (esEstadoActual && estaEnRuta) {
+            circleClass += " activo";
+          } else if (esUmbral && estaEnRuta) {
+            circleClass += " umbral";
+          } else if (!estaEnRuta) {
+            circleClass += " inactivo";
+          }
+
+          // Para el estado de aceptación (lo dibujamos aparte)
+          if (estadoId === "S11") {
+            // S11 se dibuja con borde especial
+            svgContent += `
+                        <circle cx="${x}" cy="${yPos}" r="${radio + 5}" class="state-individual umbral" />
+                        <text x="${x}" y="${yPos - 5}" text-anchor="middle" class="state-text-main" fill="#f59e0b">S11</text>
+                        <text x="${x}" y="${yPos + 15}" text-anchor="middle" class="state-text-sub destacado">S/.1.00+</text>
+                        <text x="${x}" y="${yPos + 30}" text-anchor="middle" font-size="8" fill="#f59e0b" font-family="monospace">(Umbral)</text>
+                    `;
+            return;
+          }
+
+          // Obtener el monto del estado
+          const monto = parseFloat(estadoId.replace("S", "")) / 10;
+          const montoStr = monto === 0 ? "S/.0.00" : `S/.${monto.toFixed(2)}`;
+
+          svgContent += `
+                    <circle cx="${x}" cy="${yPos}" r="${radio}" class="${circleClass}" />
+                    <text x="${x}" y="${yPos - 5}" text-anchor="middle" class="state-text-main">${estadoId}</text>
+                    <text x="${x}" y="${yPos + 15}" text-anchor="middle" class="state-text-sub">${montoStr}</text>
+                `;
+        });
+
+        // Dibujar estado de aceptación ☉ (al final)
+        const xAceptacion = 1050;
+        svgContent += `
+                <circle cx="${xAceptacion + 60}" cy="${yPos}" r="${radio}" class="state-individual aceptacion" />
+                <circle cx="${xAceptacion + 60}" cy="${yPos}" r="${radio - 6}" fill="none" stroke="#10b981" stroke-width="3" />
+                <text x="${xAceptacion + 60}" y="${yPos - 5}" text-anchor="middle" class="state-text-main" fill="#10b981" font-size="18">☉</text>
+                <text x="${xAceptacion + 60}" y="${yPos + 15}" text-anchor="middle" class="state-text-sub" fill="#10b981">Aceptación</text>
+            `;
+
+        // ========================================== //
+        // DIBUJAR TRANSICIONES
+        // ========================================== //
+
+        // Para cada estado en la ruta, dibujar su transición
+        estadosRuta.forEach((estado, index) => {
+          if (index >= estadosRuta.length - 1) return;
+
+          const desde = estado.id;
+          const hacia = estadosRuta[index + 1].id;
+          const transicion = estado.transicion || "→";
+          const x1 = posX[desde] || 0;
+          const x2 = posX[hacia] || 0;
+
+          // Si el estado está en la ruta, dibujar la flecha
+          const esActiva = desde === estadoActual;
+          const esExitoso = hacia === "S11" || desde === "S11";
+
+          let edgeClass = "edge-individual";
+          let arrowId = `arrow-${producto.id}`;
+          let labelClass = "label-individual";
+
+          if (esActiva) {
+            edgeClass += " activo";
+            arrowId = `arrow-active-${producto.id}`;
+            labelClass += " activo";
+          } else if (esExitoso) {
+            edgeClass += " exitoso";
+            arrowId = `arrow-success-${producto.id}`;
+            labelClass += " exitoso";
+          } else {
+            edgeClass += " inactivo";
+          }
+
+          const midX = (x1 + x2) / 2;
+
+          svgContent += `
+                    <path d="M ${x1 + radio} ${yPos} L ${x2 - radio} ${yPos}" class="${edgeClass}" marker-end="url(#${arrowId})" />
+                    <text x="${midX}" y="${yPos - 15}" text-anchor="middle" class="${labelClass}">${transicion}</text>
+                `;
+        });
+
+        // Transición de S11 a ☉
+        if (estadosRuta.some((e) => e.id === "S11")) {
+          const xS11 = posX["S11"];
+          const xAcep = xAceptacion + 60;
+          const puedeFinalizar = puedeComprar || saldo > 0;
+
+          svgContent += `
+                    <path d="M ${xS11 + radio + 5} ${yPos} L ${xAcep - radio} ${yPos}" class="edge-individual ${puedeFinalizar ? "exitoso" : "inactivo"}" marker-end="url(#${puedeFinalizar ? `arrow-success-${producto.id}` : `arrow-${producto.id}`})" />
+                    <text x="${(xS11 + xAcep) / 2}" y="${yPos - 15}" text-anchor="middle" class="label-individual ${puedeFinalizar ? "exitoso" : ""}">
+                        ${puedeFinalizar ? "COMPRA ✅" : "COMPRA"}
+                    </text>
+                `;
+        }
+
+        // Flecha de vuelto (☉ → S0)
+        if (saldo > 0 || productosComprados.length > 0) {
+          svgContent += `
+                    <path d="M ${xAceptacion + 60} ${yPos + radio + 10} C ${xAceptacion + 60} ${yPos + 80}, 60 ${yPos + 80}, 60 ${yPos + radio + 10}" class="edge-individual" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrow-${producto.id})" />
+                    <text x="${(xAceptacion + 60 + 60) / 2}" y="${yPos + 75}" text-anchor="middle" class="label-individual" fill="#64748b" font-size="11">
+                        Vuelto / Cambio → S0 (S/.0.00)
+                    </text>
+                `;
+        }
+
+        // Leyenda
+        svgContent += `
+                <rect x="20" y="${yPos + 110}" width="300" height="60" rx="8" fill="#131622" stroke="#2d334a" stroke-width="1.5" />
+                <text x="30" y="${yPos + 128}" font-size="11" font-weight="bold" fill="#94a3b8" font-family="monospace">LEYENDA:</text>
+                <line x1="30" y1="${yPos + 140}" x2="60" y2="${yPos + 140}" stroke="#38bdf8" stroke-width="3" />
+                <text x="65" y="${yPos + 143}" font-size="10" fill="#94a3b8" font-family="monospace">Estado Actual</text>
+                <line x1="30" y1="${yPos + 155}" x2="60" y2="${yPos + 155}" stroke="#f59e0b" stroke-width="3" />
+                <text x="65" y="${yPos + 158}" font-size="10" fill="#94a3b8" font-family="monospace">Umbral de Compra (S11)</text>
+                <line x1="180" y1="${yPos + 140}" x2="210" y2="${yPos + 140}" stroke="#10b981" stroke-width="3" />
+                <text x="215" y="${yPos + 143}" font-size="10" fill="#94a3b8" font-family="monospace">Aceptación ☉</text>
+                <line x1="180" y1="${yPos + 155}" x2="210" y2="${yPos + 155}" stroke="#64748b" stroke-width="2" stroke-dasharray="4,4" />
+                <text x="215" y="${yPos + 158}" font-size="10" fill="#94a3b8" font-family="monospace">Vuelto / Reinicio</text>
+            `;
+
+        // Estado actual en el SVG
+        svgContent += `
+                <rect x="750" y="${yPos + 110}" width="300" height="40" rx="8" fill="#1a1d29" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="760" y="${yPos + 130}" font-size="11" fill="#94a3b8" font-family="monospace">ESTADO ACTUAL:</text>
+                <text x="760" y="${yPos + 146}" font-size="16" font-weight="bold" fill="#38bdf8" font-family="monospace">${estadoActual} (S/. ${saldo.toFixed(2)})</text>
+            `;
+
+        svgContent += `</svg>`;
+
+        // Barra de progreso
+        const progreso = Math.min((saldo / precio) * 100, 100);
+        svgContent += `
+                <div class="progreso-compra">
+                    <span style="font-size: 13px; color: #94a3b8; font-weight: bold;">📊 Progreso de Compra:</span>
+                    <div class="barra-progreso">
+                        <div class="relleno" style="width: ${progreso}%;"></div>
+                    </div>
+                    <span class="texto-progreso">${Math.round(progreso)}%</span>
+                </div>
+            `;
+
+        svgContent += `</div>`;
+        return svgContent;
+      }
+
+      // ============================================
+      // 5. CÁLCULO DE RUTA ÓPTIMA
+      // ============================================
+
+      function calcularRutaOptima(precio) {
+        const monedas = [5.0, 2.0, 1.0, 0.5, 0.2, 0.1];
+        let resto = precio;
+        const estados = [];
+        let acumulado = 0;
+
+        estados.push({ id: "S0", monto: "S/.0.00", transicion: "Inicio" });
+
+        monedas.forEach((m) => {
+          while (resto >= m && resto > 0.01) {
+            monedasUsadas.push(m);
+            acumulado = parseFloat((acumulado + m).toFixed(2));
+            const estadoId = obtenerEstadoMEF(acumulado);
+            const transicion =
+              m === 5.0
+                ? "S/5"
+                : m === 2.0
+                  ? "S/2"
+                  : m === 1.0
+                    ? "S/1"
+                    : m === 0.5
+                      ? "50c"
+                      : m === 0.2
+                        ? "20c"
+                        : "10c";
+            estados.push({
+              id: estadoId,
+              monto: `S/.${acumulado.toFixed(2)}`,
+              transicion: transicion,
+            });
+            resto = parseFloat((resto - m).toFixed(2));
+          }
+        });
+
+        if (precio >= 1.0 && !estados.some((e) => e.id === "S11")) {
+          estados.push({ id: "S11", monto: "S/.1.00+", transicion: "COMPRA" });
+        }
+
+        return { estados };
+      }
+
+      // ============================================
+      // 6. FUNCIONES DE NEGOCIO
+      // ============================================
+
+      function depositarMoneda(valor) {
+        if (productosComprados.length > 0 && saldoAcumulado === 0) {
+          limpiarBandejaSalida();
+          flujoMonedasIngresadas = [];
+        }
+
+        const nuevoSaldo = obtenerSiguienteEstado(saldoAcumulado, valor);
+        saldoAcumulado = nuevoSaldo;
+        flujoMonedasIngresadas.push(convertirACentimos(valor));
+
+        const estadoMEF = obtenerEstadoMEF(saldoAcumulado);
+        document.getElementById("led-saldo").textContent =
+          `S/. ${saldoAcumulado.toFixed(2)}`;
+        document.getElementById("led-mensaje").textContent =
+          saldoAcumulado >= PRECIO_MINIMO
+            ? "ELIJA SU PRODUCTO"
+            : "INGRESAR MÁS MONEDAS";
+
+        registrarLog(
+          `Moneda ingresada: +S/. ${valor.toFixed(2)} | Saldo: S/. ${saldoAcumulado.toFixed(2)} | Estado: ${estadoMEF}`,
+        );
+        renderizarVitrina();
+      }
+
+      function procesarCompra(prod) {
+        prod.stock--;
+        saldoAcumulado = parseFloat((saldoAcumulado - prod.precio).toFixed(2));
+        flujoMonedasIngresadas = reconstruirFlujoDesdeSaldo(saldoAcumulado);
+        productosComprados.push(`${prod.icono} ${prod.nombre}`);
+
+        const notif = document.getElementById("carrito-notificacion");
+        notif.style.display = "block";
+        notif.innerHTML = `🛒 Último producto despachado: ${prod.icono} ${prod.nombre} (S/. ${prod.precio.toFixed(2)})`;
+
+        document.getElementById("led-saldo").textContent =
+          `S/. ${saldoAcumulado.toFixed(2)}`;
+
+        if (saldoAcumulado >= PRECIO_MINIMO) {
+          document.getElementById("led-mensaje").textContent =
+            "ELIJA OTRO PRODUCTO";
+          registrarLog(
+            `[MULTI-COMPRA] Saldo restante suficiente: S/. ${saldoAcumulado.toFixed(2)}`,
+          );
+        } else if (saldoAcumulado > 0 && saldoAcumulado < PRECIO_MINIMO) {
+          document.getElementById("led-mensaje").textContent =
+            "SALDO INSUFICIENTE";
+          registrarLog(
+            `[REGRESIÓN] Saldo insuficiente (S/. ${saldoAcumulado.toFixed(2)}).`,
+          );
+        }
+
+        actualizarBandejaSalida();
+        renderizarVitrina();
+
+        if (saldoAcumulado === 0) {
+          ejecutarDarVuelto();
+        }
+      }
+
+      function ejecutarDarVuelto() {
+        if (productosComprados.length === 0 && saldoAcumulado === 0) return;
+
+        const vueltoEntregar = saldoAcumulado;
+        const desglose = calcularCambioEfectivo(vueltoEntregar);
+        const bandeja = document.getElementById("bandeja-salida");
+
+        let htmlItems = productosComprados
+          .map(
+            (item) => `<div class="item-entregado">🎁 Recoger: ${item}</div>`,
+          )
+          .join("");
+        if (productosComprados.length === 0) {
+          htmlItems = `<div class="item-entregado">💰 Devolución de Dinero</div>`;
+        }
+
+        bandeja.innerHTML =
+          htmlItems +
+          `<div class="cambio-entregado">✔ Vuelto: S/. ${vueltoEntregar.toFixed(2)} <br> [${desglose}]</div>`;
+        registrarLog(`[ACEPTACIÓN] Procesando salida y vuelto. Estado: ☉`);
+
+        document.getElementById("carrito-notificacion").style.display = "none";
+
+        setTimeout(() => {
+          saldoAcumulado = 0.0;
+          productosComprados = [];
+          flujoMonedasIngresadas = [];
+          document.getElementById("led-saldo").textContent = `S/. 0.00`;
+          document.getElementById("led-mensaje").textContent =
+            "INGRESE MONEDAS";
+          document.getElementById("led-estado-mef").textContent =
+            "Estado Actual: S0 (S/.0.00)";
+
+          setTimeout(() => {
+            renderizarVitrina();
+            registrarLog(`[REINICIO] Transición de vuelto: ☉ → S0 (S/.0.00)`);
+          }, 600);
+        }, 1200);
+      }
+
+      function seleccionarEInspeccionar(id) {
+        idProductoSeleccionado = id;
+        const prod = productos.find((p) => p.id === id);
+
+        if (
+          saldoAcumulado >= prod.precio &&
+          prod.stock > 0 &&
+          saldoAcumulado >= PRECIO_MINIMO
+        ) {
+          procesarCompra(prod);
+        } else {
+          registrarLog(`Inspeccionando producto: ${prod.nombre}`);
+          renderizarVitrina();
+        }
+      }
+
+      function registrarInspeccionBloqueada(id) {
+        idProductoSeleccionado = id;
+        const prod = productos.find((p) => p.id === id);
+        registrarLog(
+          `[BLOQUEADO] Intento de selección inválido: ${prod.nombre}. Saldo insuficiente.`,
+        );
+        renderizarVitrina();
+      }
+
+      function actualizarBandejaSalida() {
+        const bandeja = document.getElementById("bandeja-salida");
+        bandeja.classList.add("activo");
+        const htmlItems = productosComprados
+          .map(
+            (item) =>
+              `<div class="item-entregado">🎁 Dispensado: ${item}</div>`,
+          )
+          .join("");
+        bandeja.innerHTML = htmlItems;
+      }
+
+      function limpiarBandejaSalida() {
+        const bandeja = document.getElementById("bandeja-salida");
+        bandeja.classList.remove("activo");
+        bandeja.innerHTML = `<span style="color: #475569; font-size: 12px;">Bandeja Vacía</span>`;
+      }
+
+      function calcularCambioEfectivo(monto) {
+        let centimos = Math.round(monto * 100);
+        const monedas = [500, 200, 100, 50, 20, 10];
+        const nombres = {
+          500: "S/.5",
+          200: "S/.2",
+          100: "S/.1",
+          50: "0.50c",
+          20: "0.20c",
+          10: "0.10c",
+        };
+        const resultado = [];
+
+        monedas.forEach((m) => {
+          const cantidad = Math.floor(centimos / m);
+          if (cantidad > 0) {
+            resultado.push(`${cantidad} de ${nombres[m]}`);
+            centimos %= m;
+          }
+        });
+        return resultado.length > 0 ? resultado.join(", ") : "Sin cambio";
+      }
+
+      // ============================================
+      // 7. GENERACIÓN DE TABLAS
+      // ============================================
+
+      function generarTablaTransiciones() {
+        const tbody = document.getElementById("cuerpo-tabla-transiciones");
+        tbody.innerHTML = "";
+
+        const estados = [
+          { id: "S0", monto: 0 },
+          { id: "S1", monto: 0.1 },
+          { id: "S2", monto: 0.2 },
+          { id: "S3", monto: 0.3 },
+          { id: "S4", monto: 0.4 },
+          { id: "S5", monto: 0.5 },
+          { id: "S6", monto: 0.6 },
+          { id: "S7", monto: 0.7 },
+          { id: "S8", monto: 0.8 },
+          { id: "S9", monto: 0.9 },
+          { id: "S10", monto: 1.0 },
+          { id: "S11", monto: 1.0 },
+        ];
+
+        const monedas = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0];
+
+        const tabla = {
+          S0: {
+            0.1: "S1",
+            0.2: "S2",
+            0.5: "S5",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S1: {
+            0.1: "S2",
+            0.2: "S3",
+            0.5: "S6",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S2: {
+            0.1: "S3",
+            0.2: "S4",
+            0.5: "S7",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S3: {
+            0.1: "S4",
+            0.2: "S5",
+            0.5: "S8",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S4: {
+            0.1: "S5",
+            0.2: "S6",
+            0.5: "S9",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S5: {
+            0.1: "S6",
+            0.2: "S7",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S6: {
+            0.1: "S7",
+            0.2: "S8",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S7: {
+            0.1: "S8",
+            0.2: "S9",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S8: {
+            0.1: "S9",
+            0.2: "S11",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S9: {
+            0.1: "S11",
+            0.2: "S11",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S10: {
+            0.1: "S11",
+            0.2: "S11",
+            0.5: "S11",
+            1.0: "S11",
+            2.0: "S11",
+            5.0: "S11",
+          },
+          S11: { 0.1: "-", 0.2: "-", 0.5: "-", 1.0: "-", 2.0: "-", 5.0: "-" },
+        };
+
+        estados.forEach((estado) => {
+          const fila = document.createElement("tr");
+          const tdEstado = document.createElement("td");
+          const esInicial = estado.id === "S0";
+          const esAceptacion = estado.id === "S11";
+          let estadoDisplay = estado.id;
+          if (esInicial) estadoDisplay = `→ ${estado.id}`;
+          if (esAceptacion) estadoDisplay = `☉ ${estado.id}`;
+          tdEstado.innerHTML = estadoDisplay;
+          tdEstado.style.fontWeight = "bold";
+
+          const estadoActual = obtenerEstadoMEF(saldoAcumulado);
+          if (estadoActual === estado.id) {
+            tdEstado.style.background = "rgba(56, 189, 248, 0.3)";
+            tdEstado.style.color = "#38bdf8";
+          }
+          fila.appendChild(tdEstado);
+
+          monedas.forEach((moneda) => {
+            const td = document.createElement("td");
+            const destino = tabla[estado.id]?.[moneda] || "-";
+            td.textContent = destino;
+            if (estadoActual === estado.id) {
+              td.style.background = "rgba(56, 189, 248, 0.1)";
+              td.style.color = "#38bdf8";
+            }
+            if (estado.id === "S11") {
+              td.style.color = "#475569";
+              td.style.fontStyle = "italic";
+            }
+            fila.appendChild(td);
+          });
+
+          tbody.appendChild(fila);
+        });
+
+        const filaLeyenda = document.createElement("tr");
+        filaLeyenda.style.background = "#0f111a";
+        filaLeyenda.style.borderTop = "2px solid #2d334a";
+        const tdLeyenda = document.createElement("td");
+        tdLeyenda.setAttribute("colspan", "7");
+        tdLeyenda.style.fontSize = "11px";
+        tdLeyenda.style.color = "#94a3b8";
+        tdLeyenda.style.padding = "8px";
+        tdLeyenda.style.textAlign = "center";
+        tdLeyenda.innerHTML =
+          "📌 <b>→</b> Estado Inicial &nbsp;&nbsp;|&nbsp;&nbsp; <b>☉</b> Estado de Aceptación (Doble círculo)";
+        filaLeyenda.appendChild(tdLeyenda);
+        tbody.appendChild(filaLeyenda);
+      }
+
+      function obtenerGruposPorPrecio() {
+        const grupos = new Map();
+
+        productos.forEach((producto) => {
+          const key = producto.precio.toFixed(2);
+          if (!grupos.has(key)) {
+            grupos.set(key, {
+              precio: producto.precio,
+              productos: [],
+            });
+          }
+          grupos.get(key).productos.push(producto);
+        });
+
+        return Array.from(grupos.values()).sort((a, b) => a.precio - b.precio);
+      }
+
+      function convertirACentimos(monto) {
+        return Math.round(monto * 100);
+      }
+
+      function reconstruirFlujoDesdeSaldo(monto) {
+        let restante = convertirACentimos(monto);
+        const monedas = obtenerMonedasMEF()
+          .map((moneda) => moneda.valor)
+          .sort((a, b) => b - a);
+        const flujo = [];
+
+        monedas.forEach((moneda) => {
+          while (restante >= moneda) {
+            flujo.push(moneda);
+            restante -= moneda;
+          }
+        });
+
+        return flujo;
+      }
+
+      function formatearSolesCentimos(centimos) {
+        return `S/. ${(centimos / 100).toFixed(2)}`;
+      }
+
+      function obtenerIdEstadoPrecio(centimos) {
+        return `P${centimos}`;
+      }
+
+      function obtenerTransicionPorPrecio(estadoCentimos, monedaCentimos, precioCentimos) {
+        const siguiente = estadoCentimos + monedaCentimos;
+        if (estadoCentimos >= precioCentimos) return "LIBERADO";
+        if (siguiente >= precioCentimos) return "LIBERADO";
+        return obtenerIdEstadoPrecio(siguiente);
+      }
+
+      function obtenerCaminoRealPorPrecio(precioCentimos) {
+        let estado = 0;
+        const estados = new Set([0]);
+        const aristas = new Set();
+        let liberado = false;
+
+        for (const moneda of flujoMonedasIngresadas) {
+          if (estado >= precioCentimos || liberado) break;
+
+          const siguienteCrudo = estado + moneda;
+          const destino = siguienteCrudo >= precioCentimos ? "LIBERADO" : siguienteCrudo;
+          aristas.add(`${estado}-${moneda}-${destino}`);
+
+          if (destino === "LIBERADO") {
+            liberado = true;
+            break;
+          }
+
+          estado = destino;
+          estados.add(estado);
+        }
+
+        return { estadoActual: estado, estados, aristas, liberado };
+      }
+
+      function obtenerMonedasMEF() {
+        return [
+          { valor: 10, texto: "10c", color: "#38bdf8" },
+          { valor: 20, texto: "20c", color: "#a78bfa" },
+          { valor: 50, texto: "50c", color: "#f59e0b" },
+          { valor: 100, texto: "S/1", color: "#10b981" },
+          { valor: 200, texto: "S/2", color: "#f97316" },
+          { valor: 500, texto: "S/5", color: "#ef4444" },
+        ];
+      }
+
+      function generarLeyendaAristas() {
+        return `
+          <div class="leyenda-aristas">
+            ${obtenerMonedasMEF()
+              .map(
+                (moneda) => `
+                  <span class="leyenda-item">
+                    <span class="leyenda-color" style="background:${moneda.color};"></span>
+                    ${moneda.texto} agregado
+                  </span>
+                `,
+              )
+              .join("")}
+          </div>
+        `;
+      }
+
+      function cambiarZoomMEF(precioCentimos, factor) {
+        const svg = document.getElementById(`svg-mef-precio-${precioCentimos}`);
+        if (!svg) return;
+        const actual = parseFloat(svg.dataset.zoom || "1");
+        const siguiente = Math.max(0.65, Math.min(2.2, factor === 0 ? 1 : actual + factor));
+        const anchoBase = parseFloat(svg.dataset.baseWidth || "1580");
+        svg.dataset.zoom = siguiente.toFixed(2);
+        svg.style.width = `${anchoBase * siguiente}px`;
+      }
+
+      function generarMEFsPorPrecio() {
+        const contenedor = document.getElementById("contenedor-mefs-precio");
+        if (!contenedor) return;
+
+        const grupos = obtenerGruposPorPrecio();
+        contenedor.innerHTML = grupos
+          .map((grupo) => generarCardMEFPorPrecio(grupo))
+          .join("");
+      }
+
+      function generarCardMEFPorPrecio(grupo) {
+        const precioCentimos = convertirACentimos(grupo.precio);
+        const saldoCentimos = convertirACentimos(saldoAcumulado);
+        const saldoEnGrafo = Math.min(saldoCentimos, precioCentimos);
+        const desbloqueado = saldoCentimos >= precioCentimos;
+        const faltante = Math.max(precioCentimos - saldoCentimos, 0);
+        const productosTexto = grupo.productos
+          .map((p) => `${p.icono} ${p.nombre} (${p.id})`)
+          .join(" | ");
+        const productosDisponibles = grupo.productos.filter((p) => p.stock > 0);
+        const estadoActual = desbloqueado
+          ? "LIBERADO"
+          : obtenerIdEstadoPrecio(saldoEnGrafo);
+
+        return `
+          <div class="card-mef-precio ${desbloqueado ? "desbloqueado" : ""}">
+            <div class="mef-precio-header">
+              <div>
+                <div class="mef-precio-titulo">MEF para precio ${formatearSolesCentimos(precioCentimos)}</div>
+                <div class="mef-precio-productos">${productosTexto}</div>
+              </div>
+              <span class="mef-precio-badge ${desbloqueado ? "desbloqueado" : ""}">
+                ${desbloqueado ? `DESBLOQUEADO (${productosDisponibles.length} con stock)` : `Faltan ${formatearSolesCentimos(faltante)}`}
+              </span>
+            </div>
+            <div class="mef-precio-grid">
+              <div>
+                <div class="mef-toolbar">
+                  ${generarLeyendaAristas()}
+                  <div class="zoom-controles">
+                    <button type="button" onclick="cambiarZoomMEF(${precioCentimos}, -0.15)">-</button>
+                    <button type="button" onclick="cambiarZoomMEF(${precioCentimos}, 0)">100%</button>
+                    <button type="button" onclick="cambiarZoomMEF(${precioCentimos}, 0.15)">+</button>
+                  </div>
+                </div>
+                ${generarSVGMEFPorPrecio(grupo, saldoEnGrafo, desbloqueado)}
+                <div class="progreso-compra">
+                  <span style="font-size: 13px; color: #94a3b8; font-weight: bold;">Flujo:</span>
+                  <div class="barra-progreso">
+                    <div class="relleno" style="width: ${Math.min((saldoCentimos / precioCentimos) * 100, 100)}%;"></div>
+                  </div>
+                  <span class="texto-progreso">${estadoActual}</span>
+                </div>
+                ${generarChipsTransicionesActuales(saldoEnGrafo, precioCentimos, desbloqueado)}
+              </div>
+              ${generarTablaMEFPorPrecio(precioCentimos, saldoEnGrafo, desbloqueado)}
+            </div>
+          </div>
+        `;
+      }
+
+      function generarSVGMEFPorPrecio(grupo, saldoCentimos, desbloqueado) {
+        const precioCentimos = convertirACentimos(grupo.precio);
+        const monedas = obtenerMonedasMEF();
+        const radio = 26;
+        const ancho = 1580;
+        const centroX = ancho / 2;
+        const inicioY = 105;
+        const nivelGap = 118;
+        const ramasX = [-480, -320, -165, 0, 165, 320, 480];
+        const estados = [];
+
+        for (let c = 0; c < precioCentimos; c += 10) {
+          estados.push(c);
+        }
+
+        const posicion = {};
+        estados.forEach((c, index) => {
+          const rama = ramasX[index % ramasX.length];
+          const ondulacion = Math.sin(index * 0.85) * 46;
+          posicion[c] = {
+            x: c === 0 ? centroX : centroX + rama + ondulacion,
+            y: inicioY + index * nivelGap,
+          };
+        });
+
+        const alto = Math.max(520, inicioY + (estados.length + 1) * nivelGap + 150);
+        const xMeta = centroX;
+        const yMeta = inicioY + estados.length * nivelGap;
+        const caminoReal = obtenerCaminoRealPorPrecio(precioCentimos);
+        const liberadoEnFlujo = caminoReal.liberado || desbloqueado;
+        const claseMeta = liberadoEnFlujo
+          ? "state-precio meta meta-liberado actual"
+          : "state-precio meta meta-pendiente";
+        const colorMeta = liberadoEnFlujo ? "#ffffff" : "#64748b";
+        const colorMetaSub = liberadoEnFlujo ? "#bbf7d0" : "#64748b";
+        const textoMeta = liberadoEnFlujo ? "LIBERADO" : "PENDIENTE";
+        const textoMetaDetalle = liberadoEnFlujo ? "Precio alcanzado" : "Aun no liberado";
+
+        let nodos = "";
+        let aristas = "";
+        const aristasVistas = new Set();
+
+        estados.forEach((c) => {
+          monedas.forEach((moneda) => {
+            const destinoCrudo = c + moneda.valor;
+            const destino = destinoCrudo >= precioCentimos ? "LIBERADO" : destinoCrudo;
+            const key = `${c}-${moneda.valor}-${destino}`;
+            if (aristasVistas.has(key)) return;
+            aristasVistas.add(key);
+
+            const p1 = posicion[c];
+            const p2 =
+              destino === "LIBERADO"
+                ? { x: xMeta, y: yMeta }
+                : posicion[destino];
+            if (!p1 || !p2) return;
+
+            const destinoMonto = destino === "LIBERADO" ? precioCentimos : destino;
+            const recorrido =
+              saldoCentimos > 0 &&
+              c < saldoCentimos &&
+              destinoMonto <= saldoCentimos;
+            const liberaAhora = destino === "LIBERADO" && recorrido;
+            const colorArista = recorrido || liberaAhora ? moneda.color : "#334155";
+            const markerId =
+              recorrido || liberaAhora
+                ? `arrow-price-${precioCentimos}-${moneda.valor}`
+                : `arrow-off-${precioCentimos}`;
+            const direccion = p2.x >= p1.x ? 1 : -1;
+            const apertura = moneda.valor >= 200 ? 210 : moneda.valor >= 100 ? 165 : moneda.valor >= 50 ? 125 : 86;
+            const control1X = p1.x + direccion * apertura;
+            const control1Y = p1.y + Math.max(55, (p2.y - p1.y) * 0.26);
+            const control2X = p2.x - direccion * apertura;
+            const control2Y = p2.y - Math.max(55, (p2.y - p1.y) * 0.26);
+
+            aristas += `
+              <path
+                d="M ${p1.x} ${p1.y + radio} C ${control1X} ${control1Y} ${control2X} ${control2Y} ${p2.x} ${p2.y - radio}"
+                class="edge-precio ${recorrido ? "recorrido" : ""} ${liberaAhora ? "desbloqueado" : ""}"
+                stroke="${colorArista}"
+                marker-end="url(#${markerId})"
+              />
+            `;
+          });
+        });
+
+        estados.forEach((c) => {
+          const { x, y } = posicion[c];
+          const esActual = !liberadoEnFlujo && c === saldoCentimos;
+          const recorrido = c <= saldoCentimos;
+          const claseNodo = [
+            "state-precio",
+            esActual ? "actual" : "",
+            recorrido && !esActual ? "recorrido" : "",
+            !recorrido ? "bloqueado" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+
+          nodos += `
+            <circle cx="${x}" cy="${y}" r="${radio}" class="${claseNodo}" />
+            <text x="${x}" y="${y - 3}" text-anchor="middle" class="state-text-main" font-size="10">${obtenerIdEstadoPrecio(c)}</text>
+            <text x="${x}" y="${y + 14}" text-anchor="middle" class="state-text-sub" font-size="8">${formatearSolesCentimos(c)}</text>
+          `;
+        });
+
+        return `
+          <div class="mef-precio-scroll">
+            <svg id="svg-mef-precio-${precioCentimos}" data-zoom="1" data-base-width="${ancho}" style="width:${ancho}px;" viewBox="0 0 ${ancho} ${alto}">
+              <defs>
+                <marker id="arrow-off-${precioCentimos}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                </marker>
+                ${monedas
+                  .map(
+                    (moneda) => `
+                      <marker id="arrow-price-${precioCentimos}-${moneda.valor}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="${moneda.color}" />
+                      </marker>
+                    `,
+                  )
+                  .join("")}
+              </defs>
+              <text x="24" y="30" fill="#94a3b8" font-family="monospace" font-size="12">
+                Arbol MEF por precio: raiz P0, niveles por monto acumulado, meta ${formatearSolesCentimos(precioCentimos)}
+              </text>
+              <text x="24" y="48" fill="#64748b" font-family="monospace" font-size="10">
+                Cada rama coloreada representa una entrada de moneda; el destino LIBERADO aparece cuando la transicion alcanza el precio.
+              </text>
+              <path d="M ${centroX} 58 L ${centroX} ${inicioY - radio - 10}" fill="none" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-price-${precioCentimos}-10)" />
+              ${aristas}
+              ${nodos}
+              <circle cx="${xMeta}" cy="${yMeta}" r="${radio + 4}" class="${claseMeta}" />
+              <circle cx="${xMeta}" cy="${yMeta}" r="${radio - 4}" fill="none" stroke="${desbloqueado ? "#bbf7d0" : "#475569"}" stroke-width="2" opacity="${desbloqueado ? "1" : "0.45"}" />
+              <text x="${xMeta}" y="${yMeta - 8}" text-anchor="middle" fill="${colorMeta}" font-family="monospace" font-size="11" font-weight="bold">${textoMeta}</text>
+              <text x="${xMeta}" y="${yMeta + 8}" text-anchor="middle" fill="${colorMetaSub}" font-family="monospace" font-size="8">${formatearSolesCentimos(precioCentimos)}</text>
+              <text x="${xMeta}" y="${yMeta + 22}" text-anchor="middle" fill="${colorMetaSub}" font-family="monospace" font-size="8">${textoMetaDetalle}</text>
+            </svg>
+          </div>
+        `;
+      }
+
+      function generarChipsTransicionesActuales(saldoCentimos, precioCentimos, desbloqueado) {
+        const monedas = obtenerMonedasMEF();
+
+        if (desbloqueado) {
+          return `<div class="transiciones-actuales"><span class="chip-transicion desbloquea">Producto desbloqueado: seleccionar producto o pedir vuelto</span></div>`;
+        }
+
+        const chips = monedas
+          .map((moneda) => {
+            const destino = obtenerTransicionPorPrecio(saldoCentimos, moneda.valor, precioCentimos);
+            const desbloquea = destino === "LIBERADO";
+            return `<span class="chip-transicion ${desbloquea ? "desbloquea" : ""}">${moneda.texto} -> ${destino}</span>`;
+          })
+          .join("");
+
+        return `<div class="transiciones-actuales">${chips}</div>`;
+      }
+
+      function generarTablaMEFPorPrecio(precioCentimos, saldoCentimos, desbloqueado) {
+        const monedas = obtenerMonedasMEF();
+        const filas = [];
+
+        for (let c = 0; c < precioCentimos; c += 10) {
+          const estadoActual = !desbloqueado && c === saldoCentimos;
+          const celdas = monedas
+            .map((moneda) => {
+              const destino = obtenerTransicionPorPrecio(c, moneda.valor, precioCentimos);
+              const color = destino === "LIBERADO" ? ' style="color:#10b981; font-weight:bold;"' : "";
+              return `<td${color}>${destino}</td>`;
+            })
+            .join("");
+
+          filas.push(`
+            <tr class="${estadoActual ? "estado-actual" : ""}">
+              <td><b>${c === 0 ? "→ " : ""}${obtenerIdEstadoPrecio(c)}</b><br><span style="color:#94a3b8; font-size:11px;">${formatearSolesCentimos(c)}</span></td>
+              ${celdas}
+            </tr>
+          `);
+        }
+
+        filas.push(`
+          <tr class="${desbloqueado ? "estado-actual" : ""}">
+            <td><b>◎ LIBERADO</b><br><span style="color:#94a3b8; font-size:11px;">${formatearSolesCentimos(precioCentimos)}+</span></td>
+            ${monedas.map(() => `<td style="color:#475569; font-style:italic;">seleccionar / vuelto</td>`).join("")}
+          </tr>
+        `);
+
+        return `
+          <div class="tabla-precio-wrapper">
+            <table class="tabla-formal">
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  ${monedas.map((moneda) => `<th>${moneda.texto}</th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>${filas.join("")}</tbody>
+            </table>
+            <div style="padding:8px 10px; color:#94a3b8; font-size:11px; font-family:monospace; border-top:1px solid #2d334a;">
+              → Estado inicial &nbsp;|&nbsp; ◎ Estado de aceptación
+            </div>
+          </div>
+        `;
+      }
+
+      function generarModuloDinamico() {
+        const caja = document.getElementById("caja-analisis-dinamico");
+        const prod = productos.find((p) => p.id === idProductoSeleccionado);
+        if (!prod) return;
+
+        const estadoActual = obtenerEstadoMEF(saldoAcumulado);
+        const puedeComprar =
+          saldoAcumulado >= prod.precio &&
+          prod.stock > 0 &&
+          saldoAcumulado >= PRECIO_MINIMO;
+
+        caja.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #2d334a; padding-bottom:10px;">
+                    <span style="font-size:16px; font-weight:bold; color:#f59e0b;">
+                        Análisis Individual: ${prod.icono} ${prod.nombre} (S/. ${prod.precio.toFixed(2)})
+                    </span>
+                    <span style="font-size:12px; background:#2d334a; padding:4px 10px; border-radius:8px;">
+                        Estado: ${estadoActual} (S/. ${saldoAcumulado.toFixed(2)})
+                    </span>
+                </div>
+
+                <table class="tabla-formal">
+                    <thead>
+                        <tr>
+                            <th>Estado Actual</th>
+                            <th>Condición</th>
+                            <th>Acción</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="${saldoAcumulado < prod.precio ? "resaltada" : ""}">
+                            <td><b>${estadoActual}</b></td>
+                            <td>Saldo ${saldoAcumulado < prod.precio ? "<" : "≥"} S/. ${prod.precio.toFixed(2)}</td>
+                            <td>${saldoAcumulado < prod.precio ? "❌ No puede comprar" : "✅ Puede comprar"}</td>
+                            <td>${
+                              saldoAcumulado < prod.precio
+                                ? `<span style="color:#ef4444;">Bloqueado - Faltan S/. ${(prod.precio - saldoAcumulado).toFixed(2)}</span>`
+                                : `<span style="color:#10b981;">✔ HABILITADO para compra inmediata</span>`
+                            }</td>
+                        </tr>
+                        <tr>
+                            <td><b>☉ Aceptación</b></td>
+                            <td>Después de ${puedeComprar ? "compra" : "solicitar vuelto"}</td>
+                            <td>${puedeComprar ? "Despachar producto" : "Devolver dinero"}</td>
+                            <td><span style="color:#10b981;">Transición de vuelto → S0 (Reinicio)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+      }
+
+      // ============================================
+      // 8. INICIALIZACIÓN
+      // ============================================
+
+      // Variable para monedas usadas en la ruta
+      let monedasUsadas = [];
+
+      document.addEventListener("DOMContentLoaded", function () {
+        renderizarVitrina();
+        generarTablaTransiciones();
+        registrarLog("🚀 Sistema iniciado. Estado: S0 (S/.0.00)");
+        registrarLog("💡 Ingresa dinero y elige un producto habilitado");
+      });
+    </script>
+  </body>
+</html>

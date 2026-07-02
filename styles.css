@@ -1,0 +1,178 @@
+/* ============================================
+   GRAFOS INDIVIDUALES POR PRODUCTO
+   ============================================ */
+.grafos-productos-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  margin-top: 15px;
+}
+
+@media (max-width: 1024px) {
+  .grafos-productos-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card-grafo-producto {
+  background: #131622;
+  border: 2px solid #2d334a;
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.3s ease;
+}
+
+.card-grafo-producto:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.1);
+}
+
+.card-grafo-producto.seleccionado {
+  border-color: #f59e0b;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+}
+
+.card-grafo-producto .producto-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2d334a;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+
+.card-grafo-producto .producto-header .nombre {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.card-grafo-producto .producto-header .precio {
+  font-size: 16px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+.card-grafo-producto .estado-actual-indicador {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  font-family: monospace;
+  margin-bottom: 10px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid #38bdf8;
+}
+
+.card-grafo-producto .estado-actual-indicador.completado {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border-color: #10b981;
+}
+
+.card-grafo-producto .estado-actual-indicador.bloqueado {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border-color: #ef4444;
+}
+
+.card-grafo-producto svg {
+  width: 100%;
+  height: auto;
+  min-height: 150px;
+  background: #090d16;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+/* Estados del grafo individual */
+.state-individual {
+  fill: #1a1d29;
+  stroke: #64748b;
+  stroke-width: 2.5;
+  transition: all 0.3s ease;
+}
+
+.state-individual.activo {
+  stroke: #38bdf8;
+  fill: #1e2638;
+  filter: drop-shadow(0px 0px 8px rgba(56, 189, 248, 0.6));
+}
+
+.state-individual.aceptacion {
+  stroke: #10b981;
+  fill: #142e24;
+  filter: drop-shadow(0px 0px 12px rgba(16, 185, 129, 0.8));
+}
+
+.state-individual.umbral {
+  stroke: #f59e0b;
+  fill: #2a2418;
+  filter: drop-shadow(0px 0px 12px rgba(245, 158, 11, 0.4));
+}
+
+.edge-individual {
+  fill: none;
+  stroke: #475569;
+  stroke-width: 2;
+  transition: all 0.3s ease;
+}
+
+.edge-individual.activo {
+  stroke: #38bdf8;
+  stroke-width: 3;
+}
+
+.edge-individual.exitoso {
+  stroke: #10b981;
+  stroke-width: 3;
+}
+
+.label-individual {
+  font-size: 8px;
+  fill: #94a3b8;
+  font-family: monospace;
+}
+
+.label-individual.activo {
+  fill: #38bdf8;
+  font-weight: bold;
+}
+
+/* Progreso de compra */
+.progreso-compra {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #090d16;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #2d334a;
+}
+
+.progreso-compra .barra-progreso {
+  flex: 1;
+  height: 6px;
+  background: #2d334a;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progreso-compra .barra-progreso .relleno {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #10b981);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  width: 0%;
+}
+
+.progreso-compra .texto-progreso {
+  font-size: 11px;
+  font-family: monospace;
+  color: #94a3b8;
+  min-width: 60px;
+  text-align: right;
+}
